@@ -8,11 +8,12 @@
   const firma = (a, b) => `<div class="firmas">${[a, b].map(x => `<div><i></i>${x}</div>`).join('')}</div>`
   const dato = (t, x) => `<div><dt>${t}</dt><dd>${esc(x) || '&nbsp;'}</dd></div>`
 
-  // Incrustado: la ventana nueva no siempre alcanza a cargar el archivo antes de imprimir.
-  const logo = () => { const i = document.querySelector('.top img'), c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(i, 0, 0, 160, 160); return c.toDataURL() }
+  // Logo y letra van incrustados: la ventana nueva no siempre alcanza a cargarlos antes de imprimir.
+  let logo = ''
 
   let letra = 'data:,'
-  fetch('/assets/fonts/montserrat.woff2').then(r => r.blob()).then(b => { const l = new FileReader(); l.onload = () => { letra = l.result }; l.readAsDataURL(b) }).catch(() => {})
+  const incrustar = (u, fn) => fetch(u).then(r => { if (!r.ok) throw 0; return r.blob() }).then(b => { const l = new FileReader(); l.onload = () => fn(l.result); l.readAsDataURL(b) }).catch(() => {})
+  incrustar('/assets/fonts/montserrat.woff2', d => { letra = d }); incrustar('/assets/img/logo-documento.png', d => { logo = d })
 
   const DOC = {
     visita: (o, c) => {
@@ -53,12 +54,12 @@ ${firma(`<b>Cliente, trabajos aprobados</b><br>${v(c.nombre)}<br>RUT: ${v(c.rut,
     html: (o, c, a, numero) => `<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${numero} ${esc(c.nombre)}</title><style>@font-face{font-family:Montserrat;font-weight:100 900;font-display:swap;src:url(${letra}) format('woff2')}
 @page{size:A4;margin:15mm 17mm}*{box-sizing:border-box;margin:0}body{font:400 10pt/1.5 Montserrat,Arial,sans-serif;color:#111;background:#e9e6de}
 .hoja{background:#fff;max-width:210mm;margin:20px auto;padding:15mm 17mm}.barra{position:sticky;top:0;background:#0b0b0b;padding:12px;text-align:center}.barra button{font:600 16px Montserrat,Arial;min-height:46px;padding:0 24px;border:0;background:#ddb973;cursor:pointer}
-header{display:flex;align-items:center;gap:12px;border-bottom:2pt solid #b98f3f;padding-bottom:10px;margin-bottom:18px}header img{width:52px;height:52px;border-radius:50%;background:#0b0b0b;print-color-adjust:exact;-webkit-print-color-adjust:exact}header strong{font-size:14pt;font-weight:600;margin-right:auto}header div{text-align:right}
+header{display:flex;align-items:center;gap:12px;border-bottom:2pt solid #b98f3f;padding-bottom:10px;margin-bottom:18px}header img{width:176px;height:70px;margin-right:auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}header div{text-align:right}
 h1{font-size:15pt;font-weight:600;margin-bottom:16px}h2{font-size:10.5pt;font-weight:600;margin:16px 0 8px}p,ol{margin-bottom:10px;text-align:left}ol{padding-left:24px}
 .datos{display:grid;grid-template-columns:1.4fr 1fr;gap:8px 24px;margin-bottom:12px}.uno{grid-template-columns:1fr;gap:5px;align-content:start}.uno h2{margin:0}.dos{display:grid;grid-template-columns:1fr 1fr;gap:28px}dt{font-size:8.5pt;color:#55524b}dd{border-bottom:.6pt solid #999;font-weight:500;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse;margin-bottom:14px}th{text-align:left;font-weight:600;border-bottom:1.2pt solid #111;padding:6px}td{border-bottom:.6pt solid #bbb;padding:7px 6px;overflow-wrap:anywhere;height:30px}.n{text-align:right;white-space:nowrap}.tot{width:55%;margin-left:auto}.tot td{height:auto;padding:4px 6px}.tot .g td{font-weight:600;font-size:12pt;border-bottom:1.2pt solid #111}tr,.firmas{break-inside:avoid}
 .legal{font-size:9.2pt}.firmas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:26mm;text-align:center}.firmas i{display:block;border-top:.8pt solid #111;margin-bottom:6px}footer{margin-top:22px;font-size:8.5pt;color:#55524b;text-align:center}
 @media print{body{background:#fff}.barra{display:none}.hoja{margin:0;padding:0;max-width:none}}@media(max-width:600px){.hoja{padding:20px;margin:0}.dos{grid-template-columns:1fr}.firmas{gap:20px}}
-</style></head><body><div class="barra"><button id="imprimir">Imprimir o guardar en PDF</button></div><div class="hoja"><header><img src="${logo()}" alt=""><strong>GV Inversora</strong><div>N° ${numero}<br>${largo(o.created_at)}</div></header><h1>${TIT[o.tipo](o)}</h1>${DOC[o.tipo](o, c, a)}<footer>GV Inversora · ${GV_CONFIG.TELEFONO}${a.correo ? ' · ' + esc(a.correo) : ''}<br>Usamos estos datos solo para gestionar este encargo, según la política de privacidad publicada en nuestro sitio web.</footer></div></body></html>`
+</style></head><body><div class="barra"><button id="imprimir">Imprimir o guardar en PDF</button></div><div class="hoja"><header><img src="${logo}" alt="GV Inversora"><div>N° ${numero}<br>${largo(o.created_at)}</div></header><h1>${TIT[o.tipo](o)}</h1>${DOC[o.tipo](o, c, a)}<footer>GV Inversora · ${GV_CONFIG.TELEFONO}${a.correo ? ' · ' + esc(a.correo) : ''}<br>Usamos estos datos solo para gestionar este encargo, según la política de privacidad publicada en nuestro sitio web.</footer></div></body></html>`
   }
 })()
