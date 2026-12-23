@@ -3,6 +3,10 @@
   const $ = (s, r = document) => r.querySelector(s)
   const db = supabase.createClient(GV_CONFIG.SUPABASE_URL, GV_CONFIG.SUPABASE_KEY)
   const ESTADOS = { nuevo: 'Nuevo', contactado: 'Contactado', visita: 'Visita agendada', negociacion: 'En negociación', cerrado: 'Cerrado', perdido: 'Perdido' }
+  const ACTIVIDADES = { llamada: 'Llamada', whatsapp: 'WhatsApp', correo: 'Correo', reunion: 'Reunión', nota: 'Nota' }
+  const ORDENES = { visita: 'Orden de visita', mandato: 'Orden del propietario' }
+  const EST_ORDEN = { visita: { programada: 'Programada', realizada: 'Realizada', cancelada: 'Cancelada' }, mandato: { por_firmar: 'Por firmar', vigente: 'Vigente', terminada: 'Terminada' } }
+  const TODOS_EST = { ...EST_ORDEN.visita, ...EST_ORDEN.mandato }
   const CONSULTAS = { busca: 'Busca propiedad', visita: 'Quiere visitar', publica: 'Quiere publicar', cotiza: 'Cotiza trabajo', otro: 'Otra consulta' }
   const MARCAS = { inmobiliaria: 'GV Inmobiliaria', home: 'GV Home' }
   const ops = (o, v, vacio) => (vacio != null ? `<option value="">${vacio}</option>` : '') + Object.entries(o).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${t}</option>`).join('')
@@ -20,10 +24,21 @@
   const SEC = {
     clientes: {
       nombre: 'Clientes', uno: 'cliente', orden: 'created_at', filtro: ['estado', ESTADOS, 'Todos los estados'],
-      cab: ['Cliente', 'Consulta', 'Fecha', 'Estado', ''],
-      fila: c => `<td><strong>${esc(c.nombre)}</strong><small>${esc([c.telefono, c.email].filter(Boolean).join(' · '))}</small></td><td>${CONSULTAS[c.tipo] || ''}<small>${esc((c.propiedad_titulo || c.mensaje || '').slice(0, 90))}</small></td><td>${fecha(c.created_at)}</td><td><select data-estado="${esc(c.id)}" aria-label="Estado de ${esc(c.nombre)}">${ops(ESTADOS, c.estado)}</select></td>`,
-      form: c => `<div class="g">${campo('Nombre', 'nombre', c.nombre, 'required maxlength="120"')}${campo('Teléfono', 'telefono', c.telefono, 'type="tel" maxlength="30"')}${campo('Correo', 'email', c.email, 'type="email" maxlength="160"')}${lista('Estado', 'estado', ESTADOS, c.estado || 'nuevo')}${lista('Tipo de consulta', 'tipo', CONSULTAS, c.tipo || 'busca')}${lista('Empresa', 'marca', MARCAS, c.marca || 'inmobiliaria')}</div>${campo('Propiedad que le interesa', 'propiedad_titulo', c.propiedad_titulo, 'maxlength="200"')}${area('Qué necesita', 'mensaje', c.mensaje, 3)}${area('Notas internas', 'notas', c.notas, 4)}${c.telefono ? `<a class="b" style="justify-self:start" target="_blank" rel="noopener" href="https://wa.me/${tel(c.telefono)}">Escribir por WhatsApp</a>` : ''}`,
-      exp: [['Fecha', c => c.created_at?.slice(0, 10)], ['Nombre', c => c.nombre], ['Teléfono', c => c.telefono], ['Correo', c => c.email], ['Empresa', c => MARCAS[c.marca]], ['Consulta', c => CONSULTAS[c.tipo]], ['Propiedad', c => c.propiedad_titulo], ['Mensaje', c => c.mensaje], ['Estado', c => ESTADOS[c.estado]], ['Notas', c => c.notas], ['Origen', c => c.origen]]
+      cab: ['Cliente', 'Consulta', 'Próximo paso', 'Ingreso', 'Estado', ''],
+      fila: c => `<td><strong>${esc(c.nombre)}</strong><small>${esc([c.telefono, c.email].filter(Boolean).join(' · '))}${repetido(c) ? ' · Teléfono repetido' : ''}</small></td><td>${CONSULTAS[c.tipo] || ''}<small>${esc((c.propiedad_titulo || c.mensaje || '').slice(0, 90))}</small></td><td>${paso(c)}</td><td>${fecha(c.created_at)}</td><td><select data-estado="${esc(c.id)}" aria-label="Estado de ${esc(c.nombre)}">${ops(ESTADOS, c.estado)}</select></td>`,
+      form: c => `<div class="g">${campo('Nombre', 'nombre', c.nombre, 'required maxlength="120"')}${campo('Teléfono', 'telefono', c.telefono, 'type="tel" maxlength="30"')}${campo('Correo', 'email', c.email, 'type="email" maxlength="160"')}${campo('RUT', 'rut', c.rut, 'maxlength="15"')}${lista('Estado', 'estado', ESTADOS, c.estado || 'nuevo')}${lista('Tipo de consulta', 'tipo', CONSULTAS, c.tipo || 'busca')}${lista('Empresa', 'marca', MARCAS, c.marca || 'inmobiliaria')}</div><div class="g sig">${campo('Próximo paso', 'proxima_accion', c.proxima_accion, 'maxlength="200" placeholder="Llamar para coordinar visita"')}${campo('Fecha del próximo paso', 'proxima_fecha', c.proxima_fecha, 'type="date"')}</div>${campo('Propiedad que le interesa', 'propiedad_titulo', c.propiedad_titulo, 'maxlength="200"')}${area('Qué necesita', 'mensaje', c.mensaje, 3)}${area('Notas internas', 'notas', c.notas, 4)}${c.telefono ? `<a class="b" style="justify-self:start" target="_blank" rel="noopener" href="https://wa.me/${tel(c.telefono)}">Escribir por WhatsApp</a>` : ''}${c.id ? `<section class="seg"><h2>Órdenes</h2><div id="susOrdenes"></div><div class="fila"><button type="button" class="b" data-orden="visita">Nueva orden de visita</button><button type="button" class="b" data-orden="mandato">Nueva orden del propietario</button></div><h2>Historial</h2><div class="fila"><select id="actTipo" aria-label="Tipo de contacto">${ops(ACTIVIDADES, 'llamada')}</select><input id="actTexto" aria-label="Qué se conversó" placeholder="Qué se conversó" maxlength="2000"><button type="button" class="b" id="actOk">Registrar</button></div><ol id="historial"></ol></section>` : ''}`,
+      exp: [['Fecha', c => c.created_at?.slice(0, 10)], ['Nombre', c => c.nombre], ['Teléfono', c => c.telefono], ['Correo', c => c.email], ['Empresa', c => MARCAS[c.marca]], ['Consulta', c => CONSULTAS[c.tipo]], ['Propiedad', c => c.propiedad_titulo], ['Mensaje', c => c.mensaje], ['Estado', c => ESTADOS[c.estado]], ['Próximo paso', c => c.proxima_accion], ['Fecha próximo paso', c => c.proxima_fecha], ['RUT', c => c.rut], ['Notas', c => c.notas], ['Origen', c => c.origen]]
+    },
+    ordenes: {
+      nombre: 'Órdenes', uno: 'orden', orden: 'created_at', filtro: ['tipo', { visita: 'Órdenes de visita', mandato: 'Órdenes de propietarios' }, 'Todas las órdenes'],
+      cab: ['Orden', 'Cliente', 'Propiedad', 'Fecha', 'Estado', ''],
+      fila: o => `<td><strong>${nro(o)}</strong><small>${ORDENES[o.tipo]}, ${(OPERACIONES[o.operacion] || '').toLowerCase()}</small></td><td>${esc(cli(o.cliente_id).nombre)}<small>${esc(cli(o.cliente_id).telefono)}</small></td><td>${esc(o.propiedad_titulo)}</td><td>${o.tipo === 'visita' ? hora(o.fecha) : o.vence ? 'Vence ' + dia(o.vence) : 'Sin vencimiento'}</td><td>${TODOS_EST[o.estado]}<small>${o.documentos?.length ? 'Con documento' : 'Falta documento'}</small></td>`,
+      form: o => `<div class="g">${lista('Tipo de orden', 'tipo', ORDENES, o.tipo || 'visita', null, o.id ? 'disabled' : '')}${lista('Operación', 'operacion', OPERACIONES, o.operacion || 'arriendo')}</div><label>Cliente<select name="cliente_id" required><option value="">Elegir</option>${[...ref.clientes].sort((a, b) => a.nombre.localeCompare(b.nombre)).map(c => `<option value="${esc(c.id)}"${c.id === o.cliente_id ? ' selected' : ''}>${esc([c.nombre, c.telefono].filter(Boolean).join(', '))}</option>`).join('')}</select></label><label>Propiedad publicada<select name="propiedad_id"><option value="">No está en el panel</option>${ref.propiedades.map(p => `<option value="${esc(p.id)}"${String(p.id) === String(o.propiedad_id) ? ' selected' : ''}>${esc(p.titulo)}</option>`).join('')}</select></label>${campo('Dirección o nombre de la propiedad', 'propiedad_titulo', o.propiedad_titulo, 'required maxlength="200"')}
+<fieldset data-de="visita"><div class="g">${campo('Día y hora de la visita', 'fecha', local(o.fecha), 'type="datetime-local" required')}${lista('Estado', 'estado', EST_ORDEN.visita, o.estado)}</div>${area('Resultado de la visita', 'resultado', o.resultado, 2)}</fieldset>
+<fieldset data-de="mandato"><div class="g">${campo('Precio encargado', 'precio', o.precio, num)}${lista('Moneda', 'moneda', { UF: 'UF', CLP: 'Pesos' }, o.moneda || 'UF')}${campo('Comisión (%)', 'comision', o.comision, num + ' max="100"')}${campo('Inicio', 'inicio', o.inicio, 'type="date"')}${campo('Vencimiento', 'vence', o.vence, 'type="date"')}${lista('Estado', 'estado', EST_ORDEN.mandato, o.estado)}</div>${chk('Exclusiva', 'exclusiva', o.exclusiva)}</fieldset>
+${area('Notas', 'notas', o.notas, 2)}<div><label>Orden firmada<input type="file" accept="application/pdf,image/*" multiple id="docs"></label><small>PDF o foto, hasta 10 MB. Son privados: solo se abren desde este panel.</small><ul id="vDocs"></ul></div>`,
+      numeros: ['precio', 'comision'], si: ['exclusiva'],
+      exp: [['Número', o => nro(o)], ['Tipo', o => ORDENES[o.tipo]], ['Operación', o => OPERACIONES[o.operacion]], ['Cliente', o => cli(o.cliente_id).nombre], ['RUT', o => cli(o.cliente_id).rut], ['Teléfono', o => cli(o.cliente_id).telefono], ['Propiedad', o => o.propiedad_titulo], ['Fecha de visita', o => o.fecha && local(o.fecha).replace('T', ' ')], ['Resultado', o => o.resultado], ['Precio', o => o.precio], ['Moneda', o => o.tipo === 'mandato' ? o.moneda : ''], ['Comisión %', o => o.comision], ['Exclusiva', o => o.tipo === 'mandato' ? (o.exclusiva ? 'Sí' : 'No') : ''], ['Inicio', o => o.inicio], ['Vence', o => o.vence], ['Estado', o => TODOS_EST[o.estado]], ['Documentos', o => o.documentos?.length || 0], ['Notas', o => o.notas]]
     },
     propiedades: {
       nombre: 'Propiedades', uno: 'propiedad', orden: 'created_at', filtro: ['operacion', OPERACIONES, 'Venta y arriendo'], carpeta: 'propiedades',
@@ -42,14 +57,24 @@
       exp: [['Título', p => p.titulo], ['Trabajo', p => TRABAJOS[p.tipo] || p.tipo], ['Zona', p => ZONAS[p.zona] || p.zona], ['Publicado', p => p.activo ? 'Sí' : 'No'], ['Descripción', p => p.descripcion]]
     }
   }
+  const hoy = () => new Date().toLocaleDateString('sv')
+  const dia = d => new Date(d + 'T12:00').toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' })
+  const hora = f => f ? new Date(f).toLocaleString('es-CL', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Sin fecha'
+  const local = f => f ? new Date(f).toLocaleString('sv').slice(0, 16).replace(' ', 'T') : ''
+  const nro = o => (o.tipo === 'visita' ? 'OV-' : 'OC-') + String(o.numero || 0).padStart(4, '0')
+  const cli = id => ref.clientes.find(c => c.id === id) || {}
   const tel = t => { const n = t.replace(/\D/g, ''); return n.length === 9 ? '56' + n : n }
   const bloqueFotos = t => `<div><label>Fotos<input type="file" accept="image/*" multiple id="subir"></label><small>${t} Se achican solas antes de subir.</small><div class="fotos" id="vFotos"></div></div>`
 
-  let sec = 'clientes', filas = [], busca = '', filtro = '', imgs = [], antes = '', subiendo = 0, vuelta = 0
+  const paso = c => c.proxima_fecha || c.proxima_accion ? `${esc(c.proxima_accion || 'Contactar')}<small class="${c.proxima_fecha && c.proxima_fecha < hoy() ? 'tarde' : ''}">${c.proxima_fecha ? dia(c.proxima_fecha) : 'Sin fecha'}</small>` : '<small>Sin próximo paso</small>'
+  const repetido = c => { const t = c.telefono && tel(c.telefono); return t && filas.filter(f => f.telefono && tel(f.telefono) === t).length > 1 }
+  const ref = { clientes: [], propiedades: [], ordenes: [] }
+  let vista = 'lista', docs = []
+  let sec = 'hoy', filas = [], busca = '', filtro = '', imgs = [], antes = '', subiendo = 0, vuelta = 0
 
   // ── Entrada ──
   const falla = (f, t) => { const e = $('.err', f); e.textContent = t; e.hidden = !t }
-  const mostrar = s => { $('#entrada').hidden = !!s; $('#panel').hidden = !s; if (s) { const h = location.hash.slice(1); abrir(SEC[h] ? h : 'clientes') } }
+  const mostrar = s => { $('#entrada').hidden = !!s; $('#panel').hidden = !s; if (s) { const h = location.hash.slice(1); abrir(SEC[h] ? h : 'hoy') } }
   $('#fEntrar').onsubmit = async e => {
     e.preventDefault(); const f = e.target, b = $('.o', f); b.disabled = true; falla(f, '')
     const { data, error } = await db.auth.signInWithPassword({ email: f.correo.value.trim(), password: f.clave.value }).catch(x => ({ error: x })); b.disabled = false
@@ -68,39 +93,76 @@
   db.auth.getSession().then(({ data }) => { if (data.session && !recupera) mostrar(data.session) })
 
   // ── Listas ──
-  function pestanas(nuevos) { $('.tabs').innerHTML = Object.entries(SEC).map(([k, s]) => `<button role="tab" aria-selected="${k === sec}" data-sec="${k}">${s.nombre}${k === 'clientes' && nuevos ? `<i>${nuevos}</i>` : ''}</button>`).join('') }
+  function pestanas(nuevos) { $('.tabs').innerHTML = `<button role="tab" aria-selected="${sec === 'hoy'}" data-sec="hoy">Hoy</button>` + Object.entries(SEC).map(([k, s]) => `<button role="tab" aria-selected="${k === sec}" data-sec="${k}">${s.nombre}${k === 'clientes' && nuevos ? `<i>${nuevos}</i>` : ''}</button>`).join('') }
   $('.tabs').onclick = e => { const b = e.target.closest('[data-sec]'); if (b) abrir(b.dataset.sec) }
   function abrir(s) {
     sec = s; busca = filtro = ''; filas = []; history.replaceState(null, '', '#' + s); pestanas()
+    if (s === 'hoy') return verHoy()
     const S = SEC[s]
-    $('#barra').innerHTML = `<h1>${S.nombre}</h1><label>Buscar<input type="search" id="q"></label><label>Filtrar<select id="fil">${ops(S.filtro[1], '', S.filtro[2])}</select></label><button class="b" id="exp">Exportar a Excel</button><button class="b o" id="nuevo">Agregar ${S.uno}</button>`
+    $('#barra').innerHTML = `<h1>${S.nombre}</h1><label>Buscar<input type="search" id="q"></label><label>Filtrar<select id="fil">${ops(S.filtro[1], '', S.filtro[2])}</select></label>${s === 'clientes' ? `<button class="b" id="vista">${vista === 'lista' ? 'Ver embudo' : 'Ver lista'}</button>` : ''}<button class="b" id="exp">Exportar a Excel</button><button class="b o" id="nuevo">Agregar ${S.uno}</button>`
     $('#q').oninput = e => { busca = e.target.value; pintar() }; $('#fil').onchange = e => { filtro = e.target.value; pintar() }
-    $('#exp').onclick = exportar; $('#nuevo').onclick = () => editar({}); cargar()
+    $('#exp').onclick = exportar; $('#nuevo').onclick = () => editar({}); if ($('#vista')) $('#vista').onclick = e => { vista = vista === 'lista' ? 'embudo' : 'lista'; e.target.textContent = vista === 'lista' ? 'Ver embudo' : 'Ver lista'; pintar() }; cargar()
   }
   async function traer(s) { // Supabase entrega hasta 1000 filas por consulta
     const todo = []
     for (let i = 0; ; i += 1000) { const { data, error } = await db.from(s).select('*').order(SEC[s].orden, { ascending: false }).order('id').range(i, i + 999); if (error) throw error; todo.push(...data); if (data.length < 1000) return todo }
   }
+  const traerRef = async (...t) => { const r = await Promise.all(t.map(traer)); t.forEach((k, i) => ref[k] = r[i]) }
+  const falta = e => ['42P01', 'PGRST205'].includes(e.code) ? 'Falta activar esta sección en la base de datos.' : 'No se pudo cargar. Revisa tu conexión y vuelve a intentar.'
+
+  // ── Hoy: lo que hay que hacer ──
+  async function verHoy() {
+    const v = ++vuelta; $('#barra').innerHTML = '<h1>Hoy</h1><button class="b" id="nCli">Agregar cliente</button><button class="b o" id="nOrd">Agregar orden</button>'
+    $('#nCli').onclick = () => editar({}, 'clientes'); $('#nOrd').onclick = () => editar({}, 'ordenes'); $('#tabla').innerHTML = '<p class="nada">Cargando</p>'
+    try { await traerRef('clientes', 'ordenes') } catch (e) { if (v === vuelta) $('#tabla').innerHTML = `<p class="nada">${falta(e)}</p>`; return }
+    if (v !== vuelta) return
+    const h = hoy(), en = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv') }
+    const abiertos = ref.clientes.filter(c => !['cerrado', 'perdido'].includes(c.estado))
+    const seg = abiertos.filter(c => c.proxima_fecha && c.proxima_fecha <= h).sort((a, b) => a.proxima_fecha.localeCompare(b.proxima_fecha))
+    const nuevos = abiertos.filter(c => c.estado === 'nuevo' && !c.proxima_fecha), sin = abiertos.filter(c => c.estado !== 'nuevo' && !c.proxima_fecha)
+    const vis = ref.ordenes.filter(o => o.tipo === 'visita' && o.estado === 'programada' && o.fecha && local(o.fecha).slice(0, 10) <= en(7)).sort((a, b) => new Date(a.fecha) - new Date(b.fecha))
+    const ven = ref.ordenes.filter(o => o.tipo === 'mandato' && o.estado === 'vigente' && o.vence && o.vence <= en(30)).sort((a, b) => a.vence.localeCompare(b.vence))
+    const fc = (c, x, b = '') => `<li><div><strong>${esc(c.nombre)}</strong><small>${x}</small></div><div class="fila">${c.telefono ? `<a class="b" target="_blank" rel="noopener" href="https://wa.me/${tel(c.telefono)}">WhatsApp</a>` : ''}${b}<button class="b" data-cli="${esc(c.id)}">Abrir</button></div></li>`
+    const fo = (o, x) => `<li><div><strong>${esc(cli(o.cliente_id).nombre)}</strong><small>${x}</small></div><div class="fila"><button class="b" data-ord="${esc(o.id)}">Abrir</button></div></li>`
+    const bl = (t, l, n) => `<section><h2>${t}${l.length ? ` <i>${l.length}</i>` : ''}</h2>${l.length ? `<ul>${l.join('')}</ul>` : `<p>${n}</p>`}</section>`
+    $('#tabla').innerHTML = `<div class="hoy">${bl('Seguimientos para hoy', seg.map(c => fc(c, `${esc(c.proxima_accion || 'Contactar')}, <span class="${c.proxima_fecha < h ? 'tarde' : ''}">${c.proxima_fecha < h ? 'atrasado desde el ' + dia(c.proxima_fecha) : 'hoy'}</span>`, `<button class="b" data-hecho="${esc(c.id)}">Hecho</button>`)), 'No tienes seguimientos pendientes.')}${bl('Consultas nuevas', nuevos.map(c => fc(c, `${CONSULTAS[c.tipo] || ''}${c.propiedad_titulo || c.mensaje ? ': ' + esc((c.propiedad_titulo || c.mensaje).slice(0, 80)) : ''}`)), 'No hay consultas sin responder.')}${bl('Visitas de los próximos 7 días', vis.map(o => fo(o, `<span class="${new Date(o.fecha) < new Date() ? 'tarde' : ''}">${hora(o.fecha)}</span>, ${esc(o.propiedad_titulo)}`)), 'No hay visitas programadas.')}${bl('Órdenes de propietarios por vencer', ven.map(o => fo(o, `<span class="${o.vence < h ? 'tarde' : ''}">${o.vence < h ? 'Venció' : 'Vence'} ${dia(o.vence)}</span>, ${esc(o.propiedad_titulo)}`)), 'Ninguna vence en los próximos 30 días.')}${bl('Clientes sin próximo paso', sin.map(c => fc(c, ESTADOS[c.estado])), 'Todos los clientes activos tienen próximo paso.')}</div>`
+    pestanas(ref.clientes.filter(c => c.estado === 'nuevo').length)
+  }
   async function cargar() {
+    if (sec === 'hoy') return verHoy()
     const v = ++vuelta, s = sec; $('#tabla').innerHTML = '<p class="nada">Cargando</p>'
     try {
-      const d = await traer(s); if (v !== vuelta) return; filas = d; pintar()
+      const [d] = await Promise.all([traer(s), s === 'ordenes' ? traerRef('clientes') : 0]); if (v !== vuelta) return; filas = d; pintar()
       const { count } = s === 'clientes' ? { count: d.filter(c => c.estado === 'nuevo').length } : await db.from('clientes').select('id', { count: 'exact', head: true }).eq('estado', 'nuevo')
       if (v === vuelta) pestanas(count)
-    } catch (e) { if (v === vuelta) $('#tabla').innerHTML = `<p class="nada">${['42P01', 'PGRST205'].includes(e.code) ? 'Falta activar esta sección en la base de datos.' : 'No se pudo cargar. Revisa tu conexión y vuelve a intentar.'}</p>` }
+    } catch (e) { if (v === vuelta) $('#tabla').innerHTML = `<p class="nada">${falta(e)}</p>` }
   }
-  const visibles = () => { const t = busca.trim().toLowerCase(); return filas.filter(f => (!filtro || f[SEC[sec].filtro[0]] === filtro) && (!t || Object.values(f).some(v => typeof v === 'string' && v.toLowerCase().includes(t)))) }
+  const visibles = () => { const t = busca.trim().toLowerCase(); return filas.filter(f => (!filtro || f[SEC[sec].filtro[0]] === filtro) && (!t || [...Object.values(f), ...(f.cliente_id ? [cli(f.cliente_id).nombre, nro(f)] : [])].some(v => typeof v === 'string' && v.toLowerCase().includes(t)))) }
   function pintar() {
     const l = visibles(), S = SEC[sec]
-    $('#tabla').innerHTML = l.length ? `<table><thead><tr>${S.cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${l.map(f => `<tr class="${f.estado === 'nuevo' ? 'nuevo' : ''}">${S.fila(f)}<td><button class="b" data-ed="${esc(f.id)}" aria-label="Editar ${esc(f.nombre || f.titulo)}">Editar</button></td></tr>`).join('')}</tbody></table>` : `<p class="nada">${filas.length ? 'Nada coincide con tu búsqueda.' : sec === 'clientes' ? 'Aún no hay clientes. Las consultas de la web aparecerán aquí.' : `Agrega tu primer ${S.uno}`.replace('primer propiedad', 'primera propiedad') + ' para mostrarlo en la web.'.replace('mostrarlo', sec === 'propiedades' ? 'mostrarla' : 'mostrarlo')}</p>`
+    if (sec === 'clientes' && vista === 'embudo' && filas.length) return $('#tabla').innerHTML = `<div class="embudo">${Object.entries(ESTADOS).map(([k, t]) => { const x = l.filter(c => c.estado === k); return `<section data-col="${k}"><h2>${t} <i>${x.length}</i></h2>${x.map(c => `<article draggable="true" data-id="${esc(c.id)}"><strong>${esc(c.nombre)}</strong><small>${esc((c.propiedad_titulo || CONSULTAS[c.tipo] || '').slice(0, 60))}</small><div>${paso(c)}</div><select data-estado="${esc(c.id)}" aria-label="Estado de ${esc(c.nombre)}">${ops(ESTADOS, k)}</select><button class="b" data-ed="${esc(c.id)}">Abrir</button></article>`).join('')}</section>` }).join('')}</div>`
+    $('#tabla').innerHTML = l.length ? `<table><thead><tr>${S.cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${l.map(f => `<tr class="${f.estado === 'nuevo' ? 'nuevo' : ''}">${S.fila(f)}<td><button class="b" data-ed="${esc(f.id)}" aria-label="Abrir ${esc(f.nombre || f.titulo || nro(f))}">Abrir</button></td></tr>`).join('')}</tbody></table>` : `<p class="nada">${filas.length ? 'Nada coincide con tu búsqueda.' : sec === 'clientes' ? 'Aún no hay clientes. Las consultas de la web aparecerán aquí.' : sec === 'ordenes' ? 'Aún no hay órdenes. Agrega una visita o el encargo de un propietario.' : `Agrega tu primer ${S.uno}`.replace('primer propiedad', 'primera propiedad') + ' para mostrarlo en la web.'.replace('mostrarlo', sec === 'propiedades' ? 'mostrarla' : 'mostrarlo')}</p>`
   }
-  $('#tabla').onclick = e => { const b = e.target.closest('[data-ed]'); if (b) editar(filas.find(f => String(f.id) === b.dataset.ed)) }
-  $('#tabla').onchange = async e => {
-    const s = e.target.closest('[data-estado]'); if (!s) return
-    const c = filas.find(f => String(f.id) === s.dataset.estado), { data, error } = await db.from('clientes').update({ estado: s.value }).eq('id', c.id).select()
-    if (error || !data.length) { s.value = c.estado; return avisar('No se pudo cambiar el estado.', 1) }
-    c.estado = s.value; s.closest('tr').classList.toggle('nuevo', c.estado === 'nuevo'); pestanas(filas.filter(f => f.estado === 'nuevo').length); avisar('Estado actualizado')
+  $('#tabla').onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset
+    if (d.ed) editar(filas.find(f => String(f.id) === d.ed)); if (d.cli) editar(cli(d.cli), 'clientes'); if (d.ord) editar(ref.ordenes.find(o => o.id === d.ord), 'ordenes')
+    if (d.hecho) {
+      const c = cli(d.hecho); b.disabled = true
+      const { error } = await db.from('actividades').insert({ cliente_id: c.id, tipo: 'nota', detalle: 'Hecho: ' + (c.proxima_accion || 'Contactar') })
+      const r = error ? { error } : await db.from('clientes').update({ proxima_accion: null, proxima_fecha: null, ...(c.estado === 'nuevo' ? { estado: 'contactado' } : {}) }).eq('id', c.id).select()
+      if (r.error || !r.data.length) { b.disabled = false; return avisar('No se pudo guardar.', 1) }
+      await verHoy(); editar(cli(c.id), 'clientes'); avisar('Registrado. Define el próximo paso.')
+    }
   }
+  $('#tabla').addEventListener('dragstart', e => { const a = e.target.closest('[data-id]'); if (a) e.dataTransfer.setData('text/plain', a.dataset.id) })
+  $('#tabla').addEventListener('dragover', e => { if (e.target.closest('[data-col]')) e.preventDefault() })
+  $('#tabla').addEventListener('drop', e => { const col = e.target.closest('[data-col]'); if (!col) return; e.preventDefault(); const c = filas.find(f => f.id === e.dataTransfer.getData('text/plain')); if (c && c.estado !== col.dataset.col) cambiar(c, col.dataset.col) })
+  async function cambiar(c, estado) {
+    const { data, error } = await db.from('clientes').update({ estado }).eq('id', c.id).select()
+    if (error || !data.length) { pintar(); return avisar('No se pudo cambiar el estado.', 1) }
+    c.estado = estado; pintar(); pestanas(filas.filter(f => f.estado === 'nuevo').length); avisar('Estado actualizado')
+  }
+  $('#tabla').onchange = e => { const s = e.target.closest('[data-estado]'); if (s) cambiar(filas.find(f => String(f.id) === s.dataset.estado), s.value) }
 
   // ── Exportar: CSV que Excel en español abre en columnas ──
   function exportar() {
@@ -112,22 +174,26 @@
 
   // ── Agregar y editar ──
   const dlg = $('#dlg')
-  function editar(f) {
-    const S = SEC[sec], s = sec; imgs = Array.isArray(f.imagenes) ? [...f.imagenes] : []; antes = f.imagen_antes || ''; subiendo = 0
+  async function editar(f, s = sec) {
+    const S = SEC[s]
+    if (s === 'ordenes') try { await traerRef('clientes', 'propiedades') } catch (e) { return avisar(falta(e), 1) }
+    imgs = Array.isArray(f.imagenes) ? [...f.imagenes] : []; antes = f.imagen_antes || ''; docs = [...(f.documentos || [])]; subiendo = 0
     dlg.innerHTML = `<form><h1>${f.id ? 'Editar' : 'Agregar'} ${S.uno}</h1>${S.form(f)}<div class="pie">${f.id ? '<button type="button" class="b r" id="borrar">Eliminar</button>' : ''}<button type="button" class="b" id="cerrar">Cancelar</button><button class="b o" id="guardar">Guardar</button></div></form>`
-    const F = $('form', dlg); verFotos(); dlg.showModal()
+    const F = $('form', dlg); verFotos(); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0
+    if (s === 'ordenes') formOrden(F, f); if (s === 'clientes' && f.id) seguimiento(f)
     $('#cerrar').onclick = () => dlg.close()
     if ($('#subir')) $('#subir').onchange = e => subir(e.target, S.carpeta, u => imgs.push(u))
     if ($('#antes')) $('#antes').onchange = e => subir(e.target, S.carpeta, u => antes = u)
     if ($('#borrar')) $('#borrar').onclick = async () => {
-      if (!confirm(`¿Eliminar "${f.nombre || f.titulo}"? No se puede deshacer.`)) return
-      const { data, error } = await db.from(s).delete().eq('id', f.id).select(); if (error || !data.length) return avisar('No se pudo eliminar.', 1)
+      if (!confirm(`¿Eliminar "${f.nombre || f.titulo || nro(f)}"? No se puede deshacer.`)) return
+      const { data, error } = await db.from(s).delete().eq('id', f.id).select(); if (error || !data.length) return avisar(error?.code === '23503' ? 'Este cliente tiene órdenes. Elimina primero las órdenes.' : 'No se pudo eliminar.', 1)
       dlg.close(); avisar('Eliminado'); cargar()
     }
     F.onsubmit = async e => {
-      e.preventDefault(); if (subiendo) return avisar('Espera a que terminen de subir las fotos.', 1)
+      e.preventDefault(); if (subiendo) return avisar('Espera a que terminen de subir los archivos.', 1)
       const d = {}; for (const [k, v] of new FormData(F)) if (typeof v === 'string') d[k] = v.trim() || null
       ;(S.numeros || []).forEach(k => d[k] = d[k] == null ? null : Number(d[k])); (S.si || []).forEach(k => d[k] = F[k].checked)
+      if (s === 'ordenes') { d.documentos = docs; if (f.id) d.tipo = f.tipo; if (d.fecha) d.fecha = new Date(d.fecha).toISOString() }
       if (S.carpeta) d.imagenes = imgs
       if (s === 'proyectos' && antes !== (f.imagen_antes || '')) d.imagen_antes = antes || null
       const b = $('#guardar'); b.disabled = true; b.textContent = 'Guardando'
@@ -136,11 +202,39 @@
       dlg.close(); avisar('Guardado'); cargar()
     }
   }
+  function formOrden(F, f) {
+    const ver = () => F.querySelectorAll('fieldset').forEach(x => { x.hidden = x.disabled = x.dataset.de !== F.tipo.value })
+    F.tipo.onchange = ver; ver(); verDocs()
+    F.propiedad_id.onchange = () => { const p = ref.propiedades.find(x => String(x.id) === F.propiedad_id.value); if (p) { F.propiedad_titulo.value = p.titulo; F.operacion.value = p.operacion } }
+    if (!f.id && f.propiedad_id) F.propiedad_id.onchange()
+    $('#docs').onchange = async e => {
+      const l = [...e.target.files], B = $('#guardar'); e.target.value = ''; subiendo++; B.disabled = true; B.textContent = 'Subiendo'
+      for (const a of l) {
+        if (a.size > 10485760) { avisar(`${a.name} pesa más de 10 MB.`, 1); continue }
+        const r = `ordenes/${crypto.randomUUID()}/${a.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').slice(-80)}`, { error } = await db.storage.from('documentos').upload(r, a, { contentType: a.type }).catch(x => ({ error: x }))
+        if (error) avisar(`No se pudo subir ${a.name}.`, 1); else if (F.isConnected) { docs.push(r); verDocs() }
+      }
+      if (F.isConnected) { subiendo--; if (!subiendo) { B.disabled = false; B.textContent = 'Guardar' } }
+    }
+  }
+  function verDocs() { $('#vDocs').innerHTML = docs.map((d, i) => `<li><button type="button" class="link" data-doc="${i}">${esc(d.split('/').pop())}</button><button type="button" class="link" data-qdoc="${i}" aria-label="Quitar ${esc(d.split('/').pop())}">Quitar</button></li>`).join('') }
+  async function seguimiento(c) {
+    const pinta = async () => {
+      const [a, o] = await Promise.all([db.from('actividades').select('*').eq('cliente_id', c.id).order('created_at', { ascending: false }), db.from('ordenes').select('*').eq('cliente_id', c.id).order('created_at', { ascending: false })]); if (!$('#historial')) return
+      $('#historial').innerHTML = a.error ? '<li>No se pudo cargar el historial.</li>' : a.data.map(x => `<li><small>${hora(x.created_at)}</small><strong>${ACTIVIDADES[x.tipo] || 'Cambio de estado'}</strong> ${x.tipo === 'estado' ? esc(ESTADOS[x.detalle] || x.detalle) : esc(x.detalle)}</li>`).join('') || '<li>Aún no hay contactos registrados.</li>'
+      const l = o.data || []; $('#susOrdenes').innerHTML = l.map(x => `<button type="button" class="link" data-ver="${esc(x.id)}">${nro(x)}, ${esc(x.propiedad_titulo)} (${TODOS_EST[x.estado].toLowerCase()})</button>`).join('') || '<p>Sin órdenes.</p>'
+      $('#susOrdenes').onclick = e => { const x = l.find(y => y.id === e.target.dataset.ver); if (x) editar(x, 'ordenes') }
+    }
+    const reg = async () => { const t = $('#actTexto'); if (!t.value.trim()) return t.focus(); $('#actOk').disabled = true; const { error } = await db.from('actividades').insert({ cliente_id: c.id, tipo: $('#actTipo').value, detalle: t.value.trim() }); if (!$('#actOk')) return; $('#actOk').disabled = false; if (error) return avisar('No se pudo registrar.', 1); t.value = ''; pinta() }
+    $('#actOk').onclick = reg; $('#actTexto').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); reg() } }
+    dlg.querySelectorAll('[data-orden]').forEach(b => b.onclick = () => editar({ tipo: b.dataset.orden, cliente_id: c.id, propiedad_id: b.dataset.orden === 'visita' ? c.propiedad_id : '', propiedad_titulo: b.dataset.orden === 'visita' ? c.propiedad_titulo : '' }, 'ordenes'))
+    pinta()
+  }
   function verFotos() {
     if ($('#vFotos')) $('#vFotos').innerHTML = imgs.map((u, i) => `<figure><img src="${esc(foto(u))}" alt="Foto ${i + 1}"><div>${i ? `<button type="button" data-pri="${i}">Principal</button>` : ''}<button type="button" data-qui="${i}">Quitar</button></div></figure>`).join('')
     if ($('#vAntes')) $('#vAntes').innerHTML = antes ? `<figure><img src="${esc(foto(antes))}" alt="Antes"><div><button type="button" data-qa>Quitar</button></div></figure>` : ''
   }
-  dlg.addEventListener('click', e => { const d = e.target.dataset; if (d.pri) imgs.unshift(...imgs.splice(+d.pri, 1)); else if (d.qui) imgs.splice(+d.qui, 1); else if ('qa' in d) antes = ''; else return; verFotos() })
+  dlg.addEventListener('click', e => { const d = e.target.dataset; if (d.pri) imgs.unshift(...imgs.splice(+d.pri, 1)); else if (d.qui) imgs.splice(+d.qui, 1); else if ('qa' in d) antes = ''; else if (d.qdoc) { docs.splice(+d.qdoc, 1); return verDocs() } else if (d.doc) { const w = open('', '_blank'); return db.storage.from('documentos').createSignedUrl(docs[+d.doc], 300).then(({ data, error }) => { if (error) { w?.close(); avisar('No se pudo abrir el documento.', 1) } else if (w) { w.opener = null; w.location = data.signedUrl } }) } else return; verFotos() })
   async function achicar(a) {
     const m = await createImageBitmap(a, { imageOrientation: 'from-image' }), k = Math.min(1, 2000 / Math.max(m.width, m.height)), c = document.createElement('canvas')
     c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height)
