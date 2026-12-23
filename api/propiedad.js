@@ -65,7 +65,7 @@ module.exports = async function handler(req, res) {
 ${filas.length ? `<dl>${filas.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
 ${p.descripcion ? `<p class="texto">${esc(p.descripcion)}</p>` : ''}
 <button type="button" class="enlace" data-compartir="${esc(p.titulo)}">Compartir esta propiedad</button></div>
-<aside id="contacto" class="tarjeta"><div data-form data-tipo="visita" data-titulo="Agenda tu visita" data-boton="Quiero visitarla" data-propiedad-id="${esc(p.id)}" data-propiedad="${esc(p.titulo)}" data-mensaje="${esc(`Quiero visitar: ${p.titulo}${zona ? ', ' + zona : ''}`)}"></div></aside></section>
+<aside id="contacto" class="tarjeta"><div data-form data-tipo="visita" data-titulo="Agenda tu visita" data-boton="Quiero visitarla" data-propiedad-id="${esc(p.id)}" data-propiedad="${esc(p.titulo)}" data-mensaje="${esc(`Quiero visitar: ${p.titulo}${zona && !p.titulo.includes(zona) ? ', ' + zona : ''}`)}"></div></aside></section>
 <section data-similares data-zona="${esc(p.zona)}" data-operacion="${esc(p.operacion)}" data-id="${esc(p.id)}" hidden><div class="cab"><h2>También te puede gustar</h2></div><div class="mosaico"></div></section>`
 
   res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600')

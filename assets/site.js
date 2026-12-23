@@ -3,11 +3,14 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
   const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches
   const wa = t => `https://wa.me/${C.WHATSAPP}${t ? '?text=' + encodeURIComponent(t) : ''}`
-  const leer = async q => {
+  const pedir = async q => {
     const r = await fetch(`${C.SUPABASE_URL}/rest/v1/${q}`, { headers: { apikey: C.SUPABASE_KEY }, signal: AbortSignal.timeout(9000) })
     if (!r.ok) throw new Error('Base de datos ' + r.status)
     return r.json()
   }
+  // Un corte breve de red no debe dejar la página sin propiedades.
+  const leer = q => pedir(q).catch(() => new Promise(s => setTimeout(s, 700)).then(() => pedir(q)))
+  const conZona = p => { const z = ZONAS[p.zona] || p.zona || ''; return !z || p.titulo.includes(z) ? p.titulo : `${p.titulo}, ${z}` }
 
   // ── Navegación, pie y WhatsApp ──
   const nav = $('[data-nav]'), aqui = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/'
@@ -98,7 +101,7 @@
   let n = 0, reloj, L = []
   function portada(dest) {
     if (!dest.length) return
-    L = dest.map(p => ({ img: fotos(p)[0], alt: p.titulo, info: `<b>${esc(precio(p))}</b><span>${esc(p.titulo)}, ${esc(ZONAS[p.zona] || p.zona)}</span><u>Ver la propiedad</u>`, href: '/propiedad/' + encodeURIComponent(p.id) }))
+    L = dest.map(p => ({ img: fotos(p)[0], alt: p.titulo, info: `<b>${esc(precio(p))}</b><span>${esc(conZona(p))}</span><u>Ver la propiedad</u>`, href: '/propiedad/' + encodeURIComponent(p.id) }))
     montar()
   }
   function montar() {
