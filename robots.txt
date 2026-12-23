@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://gv-inmobiliaria-r5xj.vercel.app/sitemap.xml
+Sitemap: https://gvinversora.com/sitemap.xml

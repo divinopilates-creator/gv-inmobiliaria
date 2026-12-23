@@ -22,6 +22,17 @@
   ],
   "redirects": [
     {
+      "source": "/:ruta((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "gv-inmobiliaria-r5xj.vercel.app"
+        }
+      ],
+      "destination": "https://gvinversora.com/:ruta",
+      "permanent": true
+    },
+    {
       "source": "/admin-inmobiliaria",
       "destination": "/admin",
       "permanent": false

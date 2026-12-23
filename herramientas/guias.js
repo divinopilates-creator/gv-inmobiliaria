@@ -2,7 +2,7 @@
 //   node herramientas/guias.js
 // PRECIO_GV: escribir el valor propio (texto) para que sea la primera respuesta de la página. Vacío = no se muestra.
 const fs = require('fs'), path = require('path')
-const SITIO = 'https://gv-inmobiliaria-r5xj.vercel.app'
+const SITIO = 'https://gvinversora.com'
 const ACTUALIZADO = '2026-12-23', FECHA = 'diciembre de 2026'
 const PRECIO_GV = { pintura: '', pisos: '', decks: '', cortavistas: '', 'puesta-a-punto': '' }
 
