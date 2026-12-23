@@ -10,6 +10,14 @@
     {
       "source": "/propiedad/:id",
       "destination": "/api/propiedad?id=:id"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/mapa?f=xml"
+    },
+    {
+      "source": "/llms.txt",
+      "destination": "/api/mapa?f=txt"
     }
   ],
   "redirects": [

@@ -1,0 +1,30 @@
+{
+ "actualizado": "2026-12-23",
+ "guias": [
+  {
+   "id": "pintura",
+   "titulo": "¿Cuánto cuesta pintar una casa en Santiago?",
+   "respuesta": "Como referencia, pintar cuesta entre $5.900 y $11.800 por metro cuadrado pintado, con materiales, mano de obra e IVA. El valor más bajo corresponde a látex a dos manos y el más alto a pintura texturada para exterior. Si los muros necesitan reparación, el valor sube."
+  },
+  {
+   "id": "pisos",
+   "titulo": "¿Cuánto cuesta cambiar el piso de una casa?",
+   "respuesta": "Como referencia, el piso flotante instalado cuesta entre $16.600 y $49.800 por metro cuadrado, con materiales, mano de obra e IVA. El valor depende sobre todo del espesor y la calidad del piso, y sube si hay que retirar el anterior o nivelar la base."
+  },
+  {
+   "id": "decks",
+   "titulo": "¿Cuánto cuesta un deck por metro cuadrado?",
+   "respuesta": "Como referencia, las tablas para un deck de WPC cuestan entre $27.990 y $41.489 por metro cuadrado en tiendas chilenas. Es solo el material: la estructura, las fijaciones y la instalación se suman aparte."
+  },
+  {
+   "id": "cortavistas",
+   "titulo": "¿Cuánto cuesta instalar un cortavista?",
+   "respuesta": "Como referencia, el material de un cortavista de WPC cuesta entre $34.148 y $46.847 por metro cuadrado. La estructura y la instalación se suman aparte y dependen del largo, la altura y dónde se fija."
+  },
+  {
+   "id": "puesta-a-punto",
+   "titulo": "¿Cómo dejo mi casa lista para vender, arrendar o entregar?",
+   "respuesta": "Una puesta a punto reúne en un solo trabajo los arreglos que una propiedad necesita antes de venderla, arrendarla o entregarla: pintura, pisos, reparaciones menores y terminaciones. Se parte por lo que más se nota en las fotos y en la visita."
+  }
+ ]
+}

@@ -14,7 +14,7 @@
 
   // ── Navegación, pie y WhatsApp ──
   const nav = $('[data-nav]'), aqui = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/'
-  const vinculo = (h, t) => `<a href="${h}"${h === aqui ? ' aria-current="page"' : ''}>${t}</a>`
+  const vinculo = (h, t) => `<a href="${h}"${h === aqui || aqui.startsWith(h + '/') ? ' aria-current="page"' : ''}>${t}</a>`
   nav.innerHTML = `<a class="logo" href="/"><img src="/assets/img/logo.png" alt="" width="50" height="50">GV Inversora</a><button type="button" class="menu" aria-expanded="false">Menú</button><nav aria-label="Principal">${vinculo('/propiedades', 'Propiedades')}${vinculo('/remodelaciones', 'Remodelaciones')}<a class="btn" href="${$('[data-tipo="visita"]') || document.body.dataset.marca === 'home' ? '/' : ''}#contacto" data-tipo="publica" data-m="Quiero publicar mi propiedad en ">Publica tu propiedad</a></nav>`
   $('.menu').onclick = e => { const a = nav.classList.toggle('abierto'); e.target.setAttribute('aria-expanded', a); e.target.textContent = a ? 'Cerrar' : 'Menú' }
   nav.addEventListener('click', e => { if (e.target.closest('nav a')) { nav.classList.remove('abierto'); $('.menu').textContent = 'Menú'; $('.menu').setAttribute('aria-expanded', false) } })

@@ -3,13 +3,13 @@ const { SUPABASE_URL, SUPABASE_KEY } = require('../assets/config.js')
 const F = require('../assets/formato.js')
 const { esc } = F
 
-function pagina({ titulo, descripcion, imagen, url, cuerpo, indexar = true }) {
+function pagina({ titulo, descripcion, imagen, url, cuerpo, datos, indexar = true }) {
   return `<!DOCTYPE html>
 <html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(titulo)}</title><meta name="description" content="${esc(descripcion)}">${indexar ? '' : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="website"><meta property="og:locale" content="es_CL"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(descripcion)}"><meta property="og:image" content="${esc(imagen)}"><meta property="og:url" content="${esc(url)}"><meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="${esc(url)}"><link rel="icon" href="/assets/img/favicon.png">
-<link rel="stylesheet" href="/assets/site.css"></head><body data-marca="inmobiliaria">
+<link rel="stylesheet" href="/assets/site.css">${datos ? `<script type="application/ld+json">${JSON.stringify(datos).replace(/</g, '\\u003c')}</script>` : ''}</head><body data-marca="inmobiliaria">
 <header data-nav class="solida"></header><main>${cuerpo}</main><footer data-pie></footer>
 <script src="/assets/config.js"></script><script src="/assets/formato.js"></script><script src="/assets/site.js"></script></body></html>`
 }
@@ -70,6 +70,12 @@ ${p.descripcion ? `<p class="texto">${esc(p.descripcion)}</p>` : ''}
   res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600')
   return res.status(200).send(pagina({
     titulo: `${p.titulo} | GV Inversora`, descripcion: [F.precio(p), lugar, ...datos].join(' · '),
-    imagen: (fotos[0] || '').startsWith('https') ? fotos[0] : generica, url, cuerpo
+    imagen: (fotos[0] || '').startsWith('https') ? fotos[0] : generica, url, cuerpo,
+    datos: {
+      '@context': 'https://schema.org', '@type': 'RealEstateListing', name: p.titulo, url, description: p.descripcion || undefined, datePosted: p.created_at?.slice(0, 10),
+      image: fotos.map(f => f.startsWith('/') ? base + f : f),
+      offers: p.precio ? { '@type': 'Offer', price: p.precio, priceCurrency: p.moneda === 'CLP' ? 'CLP' : 'CLF', businessFunction: `http://purl.org/goodrelations/v1#${p.operacion === 'venta' ? 'Sell' : 'LeaseOut'}`, seller: { '@id': `${base}/#empresa` } } : undefined,
+      about: { '@type': { casa: 'House', departamento: 'Apartment' }[p.tipo] || 'Place', numberOfBedrooms: p.dormitorios || undefined, numberOfBathroomsTotal: p.banos || undefined, floorSize: p.superficie_util ? { '@type': 'QuantitativeValue', value: p.superficie_util, unitCode: 'MTK' } : undefined, address: { '@type': 'PostalAddress', addressLocality: zona, addressCountry: 'CL' } }
+    }
   }))
 }
