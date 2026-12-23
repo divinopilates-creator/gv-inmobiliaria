@@ -1,0 +1,12 @@
+{
+  "cleanUrls": true,
+  "rewrites": [{ "source": "/propiedad/:id", "destination": "/api/propiedad?id=:id" }],
+  "redirects": [
+    { "source": "/admin-inmobiliaria", "destination": "/admin", "permanent": false },
+    { "source": "/admin-home", "destination": "/admin#proyectos", "permanent": false }
+  ],
+  "headers": [
+    { "source": "/admin", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }, { "key": "X-Frame-Options", "value": "DENY" }] },
+    { "source": "/assets/img/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] }
+  ]
+}

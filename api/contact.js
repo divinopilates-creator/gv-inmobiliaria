@@ -1,92 +1,52 @@
+// Guarda en la tabla `clientes` las consultas que llegan desde los formularios.
+const { SUPABASE_URL, SUPABASE_KEY } = require('../assets/config.js')
+
+const MARCAS = ['inmobiliaria', 'home']
+const TIPOS = ['busca', 'visita', 'publica', 'cotiza', 'otro']
+const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '') || null
+
 module.exports = async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*')
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS, GET')
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
-  if (req.method === 'OPTIONS') return res.status(200).end()
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST')
+    return res.status(405).json({ error: 'Método no permitido' })
+  }
+  let b = req.body
+  if (typeof b === 'string') { try { b = JSON.parse(b) } catch { b = null } }
+  b = b && typeof b === 'object' ? b : {}
 
-  const NOTION_TOKEN = process.env.NOTION_TOKEN
-  const NOTION_DB_ID = process.env.NOTION_DB_ID
+  // Campo oculto: solo lo completan los robots.
+  if (b.sitio_web) return res.status(200).json({ ok: true })
 
-  // GET: retorna las propiedades reales de la base de datos
-  if (req.method === 'GET') {
-    const r = await fetch(`https://api.notion.com/v1/databases/${NOTION_DB_ID}`, {
-      headers: {
-        'Authorization': `Bearer ${NOTION_TOKEN}`,
-        'Notion-Version': '2022-06-28'
-      }
-    })
-    const data = await r.json()
-    const props = Object.keys(data.properties || {})
-    return res.status(200).json({ properties: props, raw: data.properties })
+  const nombre = texto(b.nombre, 120)
+  const telefono = texto(b.telefono, 30)
+  const email = texto(b.email, 160)
+  if (!nombre || !telefono || telefono.replace(/\D/g, '').length < 8) {
+    return res.status(400).json({ error: 'Necesitamos tu nombre y un teléfono válido.' })
+  }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Revisa el correo.' })
   }
 
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
-
-  let body = req.body
-  if (typeof body === 'string') {
-    try { body = JSON.parse(body) } catch { body = {} }
+  const fila = {
+    nombre, telefono, email,
+    marca: MARCAS.includes(b.marca) ? b.marca : 'inmobiliaria',
+    tipo: TIPOS.includes(b.tipo) ? b.tipo : 'otro',
+    mensaje: texto(b.mensaje, 2000),
+    propiedad_id: texto(b.propiedad_id, 60),
+    propiedad_titulo: texto(b.propiedad_titulo, 200),
+    origen: 'web'
   }
-  body = body || {}
-
-  const { nombre, email, telefono, empresa, tipo_consulta, mensaje } = body
-
-  if (!nombre || !email) {
-    return res.status(400).json({ error: 'Nombre y email requeridos' })
-  }
-
   try {
-    const notionBody = {
-      parent: { database_id: NOTION_DB_ID },
-      properties: {
-        'Nombre': {
-          title: [{ text: { content: nombre || '' } }]
-        },
-        'Email': {
-          email: email || null
-        },
-        'Telefono': {
-          phone_number: telefono || null
-        },
-        'Empresa': {
-          select: { name: empresa || 'GV Inmobiliaria' }
-        },
-        'Tipo de consulta': {
-          select: { name: tipo_consulta || 'Consulta general' }
-        },
-        'Mensaje': {
-          rich_text: [{ text: { content: mensaje || '' } }]
-        },
-        'Fecha': {
-          date: { start: new Date().toISOString().split('T')[0] }
-        },
-        'Estado': {
-          select: { name: 'Nuevo' }
-        }
-      }
-    }
-
-    const response = await fetch('https://api.notion.com/v1/pages', {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/clientes`, {
       method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${NOTION_TOKEN}`,
-        'Content-Type': 'application/json',
-        'Notion-Version': '2022-06-28'
-      },
-      body: JSON.stringify(notionBody)
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify(fila),
+      signal: AbortSignal.timeout(8000)
     })
-
-    const responseData = await response.json()
-    console.log('Notion status:', response.status)
-    console.log('Notion response:', JSON.stringify(responseData))
-
-    if (!response.ok) {
-      return res.status(500).json({ error: 'Error Notion', detail: responseData })
-    }
-
-    return res.status(200).json({ success: true })
-
-  } catch (error) {
-    console.error('Error:', error.message)
-    return res.status(500).json({ error: error.message })
+    if (!r.ok) throw new Error(`Supabase ${r.status}`)
+    return res.status(200).json({ ok: true })
+  } catch (e) {
+    console.error('No se guardó la consulta:', e.message)
+    return res.status(502).json({ error: 'No pudimos guardar tu consulta.' })
   }
 }
