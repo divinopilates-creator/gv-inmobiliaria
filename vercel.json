@@ -22,6 +22,16 @@
       "source": "/admin-home",
       "destination": "/admin#proyectos",
       "permanent": false
+    },
+    {
+      "source": "/inmobiliaria",
+      "destination": "/propiedades",
+      "permanent": true
+    },
+    {
+      "source": "/home",
+      "destination": "/remodelaciones",
+      "permanent": true
     }
   ],
   "headers": [

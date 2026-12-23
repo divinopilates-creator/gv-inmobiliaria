@@ -15,7 +15,7 @@ function pagina({ titulo, descripcion, imagen, url, cuerpo, indexar = true }) {
 }
 
 function aviso(titulo, texto) {
-  return `<section class="aviso"><h1>${titulo}</h1><p>${texto}</p><a class="btn" href="/inmobiliaria">Ver propiedades</a></section><section class="contacto" id="contacto"><div class="foto"><img src="/assets/img/jardin.webp" alt=""></div><div data-form data-tipo="busca"></div></section>`
+  return `<section class="aviso"><h1>${titulo}</h1><p>${texto}</p><a class="btn" href="/propiedades">Ver propiedades</a></section><section class="contacto" id="contacto"><div class="foto"><img src="/assets/img/jardin.webp" alt=""></div><div data-form data-tipo="busca"></div></section>`
 }
 
 module.exports = async function handler(req, res) {
@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8')
 
   const noEsta = () => res.status(404).send(pagina({
-    titulo: 'Propiedad no disponible | GV Inmobiliaria', descripcion: 'Esta propiedad ya no está publicada.', imagen: generica, url, indexar: false,
+    titulo: 'Propiedad no disponible | GV Inversora', descripcion: 'Esta propiedad ya no está publicada.', imagen: generica, url, indexar: false,
     cuerpo: aviso('Esta propiedad ya no está publicada', 'Cuéntanos qué buscas y te avisamos cuando tengamos una parecida.')
   }))
   if (!/^[0-9a-zA-Z-]{1,60}$/.test(id)) return noEsta()
@@ -44,7 +44,7 @@ module.exports = async function handler(req, res) {
     console.error('Ficha no disponible:', e.message)
     res.setHeader('Retry-After', '300')
     return res.status(503).send(pagina({
-      titulo: 'GV Inmobiliaria', descripcion: 'Propiedades en venta y arriendo.', imagen: generica, url, indexar: false,
+      titulo: 'GV Inversora', descripcion: 'Propiedades en venta y arriendo.', imagen: generica, url, indexar: false,
       cuerpo: aviso('No pudimos cargar esta propiedad', 'Escríbenos y te enviamos la información directamente.')
     }))
   }
@@ -69,7 +69,7 @@ ${p.descripcion ? `<p class="texto">${esc(p.descripcion)}</p>` : ''}
 
   res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600')
   return res.status(200).send(pagina({
-    titulo: `${p.titulo} | GV Inmobiliaria`, descripcion: [F.precio(p), lugar, ...datos].join(' · '),
+    titulo: `${p.titulo} | GV Inversora`, descripcion: [F.precio(p), lugar, ...datos].join(' · '),
     imagen: (fotos[0] || '').startsWith('https') ? fotos[0] : generica, url, cuerpo
   }))
 }

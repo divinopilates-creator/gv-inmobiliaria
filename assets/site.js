@@ -15,11 +15,11 @@
   // ── Navegación, pie y WhatsApp ──
   const nav = $('[data-nav]'), aqui = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/'
   const vinculo = (h, t) => `<a href="${h}"${h === aqui ? ' aria-current="page"' : ''}>${t}</a>`
-  nav.innerHTML = `<a class="logo" href="/"><img src="/assets/img/logo.png" alt="" width="50" height="50">${document.body.dataset.marca === 'home' ? 'GV Home' : 'GV Inmobiliaria'}</a><button type="button" class="menu" aria-expanded="false">Menú</button><nav aria-label="Principal">${vinculo('/inmobiliaria', 'Propiedades')}${vinculo('/home', 'Remodelaciones')}<a class="btn" href="${$('[data-tipo="visita"]') || document.body.dataset.marca === 'home' ? '/' : ''}#contacto" data-tipo="publica" data-m="Quiero publicar mi propiedad en ">Publica tu propiedad</a></nav>`
+  nav.innerHTML = `<a class="logo" href="/"><img src="/assets/img/logo.png" alt="" width="50" height="50">GV Inversora</a><button type="button" class="menu" aria-expanded="false">Menú</button><nav aria-label="Principal">${vinculo('/propiedades', 'Propiedades')}${vinculo('/remodelaciones', 'Remodelaciones')}<a class="btn" href="${$('[data-tipo="visita"]') || document.body.dataset.marca === 'home' ? '/' : ''}#contacto" data-tipo="publica" data-m="Quiero publicar mi propiedad en ">Publica tu propiedad</a></nav>`
   $('.menu').onclick = e => { const a = nav.classList.toggle('abierto'); e.target.setAttribute('aria-expanded', a); e.target.textContent = a ? 'Cerrar' : 'Menú' }
   nav.addEventListener('click', e => { if (e.target.closest('nav a')) { nav.classList.remove('abierto'); $('.menu').textContent = 'Menú'; $('.menu').setAttribute('aria-expanded', false) } })
   const pie = $('[data-pie]')
-  pie.innerHTML = `<span>GV Inversora SpA</span><a href="tel:+${C.WHATSAPP}">${C.TELEFONO}</a>${C.CORREO ? `<a href="mailto:${C.CORREO}">${C.CORREO}</a>` : ''}<a href="/inmobiliaria">GV Inmobiliaria</a><a href="/home">GV Home</a><a href="/privacidad">Privacidad y uso de datos</a>`
+  pie.innerHTML = `<span>GV Inversora SpA</span><a href="tel:+${C.WHATSAPP}">${C.TELEFONO}</a>${C.CORREO ? `<a href="mailto:${C.CORREO}">${C.CORREO}</a>` : ''}<a href="/propiedades">Propiedades</a><a href="/remodelaciones">Remodelaciones</a><a href="/privacidad">Privacidad y uso de datos</a>`
   document.body.insertAdjacentHTML('beforeend', `<a class="btn wa" href="${wa('Hola, vengo desde la página web.')}" target="_blank" rel="noopener">WhatsApp</a>`)
   const fija = nav.classList.contains('solida'), crece = $('.crece'), boton = $('.wa')
   const alBajar = () => {
@@ -122,7 +122,7 @@
     let x0; port.addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true }); port.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 50) pasar(n + (d < 0 ? 1 : -1)) })
   }
 
-  // ── GV Home ──
+  // ── Remodelaciones ──
   const serv = $('.servicios')
   if (serv) {
     const S = [['Pintura', 'terraza', 'Interior y exterior: muros, cielos, rejas y fachadas.'], ['Pisos', 'dormitorio', 'Cambio, instalación y renovación de pisos.'], ['Decks', 'quincho', 'Instalación, reparación y protección de decks.'], ['Cortavistas', 'cortavista', 'Más privacidad en patios, terrazas y balcones.'], ['Puesta a punto', 'living', 'Reparaciones y terminaciones para entregar, vender o arrendar.']]
