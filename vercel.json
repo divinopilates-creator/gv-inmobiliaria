@@ -1,5 +1,6 @@
 {
   "cleanUrls": true,
+  "crons": [{ "path": "/api/pulso", "schedule": "17 13 * * *" }],
   "rewrites": [{ "source": "/propiedad/:id", "destination": "/api/propiedad?id=:id" }],
   "redirects": [
     { "source": "/admin-inmobiliaria", "destination": "/admin", "permanent": false },
