@@ -9,7 +9,6 @@ function pagina({ titulo, descripcion, imagen, url, cuerpo, indexar = true }) {
 <title>${esc(titulo)}</title><meta name="description" content="${esc(descripcion)}">${indexar ? '' : '<meta name="robots" content="noindex">'}
 <meta property="og:type" content="website"><meta property="og:locale" content="es_CL"><meta property="og:title" content="${esc(titulo)}"><meta property="og:description" content="${esc(descripcion)}"><meta property="og:image" content="${esc(imagen)}"><meta property="og:url" content="${esc(url)}"><meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="${esc(url)}"><link rel="icon" href="/assets/img/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css"></head><body data-marca="inmobiliaria">
 <header data-nav class="solida"></header><main>${cuerpo}</main><footer data-pie></footer>
 <script src="/assets/config.js"></script><script src="/assets/formato.js"></script><script src="/assets/site.js"></script></body></html>`

@@ -19,7 +19,7 @@
   $('.menu').onclick = e => { const a = nav.classList.toggle('abierto'); e.target.setAttribute('aria-expanded', a); e.target.textContent = a ? 'Cerrar' : 'Menú' }
   nav.addEventListener('click', e => { if (e.target.closest('nav a')) { nav.classList.remove('abierto'); $('.menu').textContent = 'Menú'; $('.menu').setAttribute('aria-expanded', false) } })
   const pie = $('[data-pie]')
-  pie.innerHTML = `<span>GV Inversora SpA</span><a href="tel:+${C.WHATSAPP}">${C.TELEFONO}</a>${C.CORREO ? `<a href="mailto:${C.CORREO}">${C.CORREO}</a>` : ''}<a href="/inmobiliaria">GV Inmobiliaria</a><a href="/home">GV Home</a>`
+  pie.innerHTML = `<span>GV Inversora SpA</span><a href="tel:+${C.WHATSAPP}">${C.TELEFONO}</a>${C.CORREO ? `<a href="mailto:${C.CORREO}">${C.CORREO}</a>` : ''}<a href="/inmobiliaria">GV Inmobiliaria</a><a href="/home">GV Home</a><a href="/privacidad">Privacidad y uso de datos</a>`
   document.body.insertAdjacentHTML('beforeend', `<a class="btn wa" href="${wa('Hola, vengo desde la página web.')}" target="_blank" rel="noopener">WhatsApp</a>`)
   const fija = nav.classList.contains('solida'), crece = $('.crece'), boton = $('.wa')
   const alBajar = () => {
@@ -34,7 +34,7 @@
   // ── Formularios ──
   $$('[data-form]').forEach(caja => {
     const d = caja.dataset
-    caja.innerHTML = `<form class="f"><h2>${esc(d.titulo || 'Te llamamos')}</h2><label>Nombre<input name="nombre" required maxlength="120" autocomplete="name"></label><label>Teléfono<input name="telefono" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel"></label><label>Qué necesitas<textarea name="mensaje" rows="2" maxlength="2000"></textarea></label><label class="trampa" aria-hidden="true">No completar<input name="sitio_web" tabindex="-1" autocomplete="off"></label><p class="error" role="alert" hidden></p><button class="btn">${esc(d.boton || 'Quiero que me contacten')}</button><p class="nota">Usamos tus datos solo para responder esta consulta.</p></form><p class="directo">¿Prefieres escribir? <a href="${wa()}" target="_blank" rel="noopener">WhatsApp ${C.TELEFONO}</a>${C.CORREO ? ` · <a href="mailto:${C.CORREO}">${C.CORREO}</a>` : ''}</p>`
+    caja.innerHTML = `<form class="f"><h2>${esc(d.titulo || 'Te llamamos')}</h2><label>Nombre<input name="nombre" required maxlength="120" autocomplete="name"></label><label>Teléfono<input name="telefono" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel"></label><label>Qué necesitas<textarea name="mensaje" rows="2" maxlength="2000"></textarea></label><label class="trampa" aria-hidden="true">No completar<input name="sitio_web" tabindex="-1" autocomplete="off"></label><p class="error" role="alert" hidden></p><button class="btn">${esc(d.boton || 'Quiero que me contacten')}</button><p class="nota">Usamos tus datos solo para responder esta consulta. <a href="/privacidad"><u>Privacidad</u></a></p></form><p class="directo">¿Prefieres escribir? <a href="${wa()}" target="_blank" rel="noopener">WhatsApp ${C.TELEFONO}</a>${C.CORREO ? ` · <a href="mailto:${C.CORREO}">${C.CORREO}</a>` : ''}</p>`
     const f = $('form', caja), error = $('.error', caja), b = $('.btn', f)
     f.mensaje.value = d.mensaje || ''
     f.onsubmit = async e => {

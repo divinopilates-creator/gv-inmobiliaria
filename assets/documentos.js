@@ -11,6 +11,9 @@
   // Incrustado: la ventana nueva no siempre alcanza a cargar el archivo antes de imprimir.
   const logo = () => { const i = document.querySelector('.top img'), c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d').drawImage(i, 0, 0, 160, 160); return c.toDataURL() }
 
+  let letra = 'data:,'
+  fetch('/assets/fonts/montserrat.woff2').then(r => r.blob()).then(b => { const l = new FileReader(); l.onload = () => { letra = l.result }; l.readAsDataURL(b) }).catch(() => {})
+
   const DOC = {
     visita: (o, c) => {
       const f = o.items?.length ? o.items : [{ direccion: o.propiedad_titulo }]
@@ -47,7 +50,7 @@ ${firma(`<b>Cliente, trabajos aprobados</b><br>${v(c.nombre)}<br>RUT: ${v(c.rut,
   const TIT = { visita: () => 'Orden de visita', mandato: o => `Mandato de ${o.operacion} ${o.exclusiva ? 'con' : 'sin'} exclusividad`, trabajo: () => 'Orden de trabajo' }
   window.GVDoc = {
     totales: o => { const neto = (o.items || []).reduce((s, i) => s + (Number(i.precio) || 0) * (Number(i.cantidad) || 0), 0), iva = Math.round(neto * .19); return { neto, iva, total: neto + iva } },
-    html: (o, c, a, numero) => `<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${numero} ${esc(c.nombre)}</title><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet"><style>
+    html: (o, c, a, numero) => `<!DOCTYPE html><html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${numero} ${esc(c.nombre)}</title><style>@font-face{font-family:Montserrat;font-weight:100 900;font-display:swap;src:url(${letra}) format('woff2')}
 @page{size:A4;margin:15mm 17mm}*{box-sizing:border-box;margin:0}body{font:400 10pt/1.5 Montserrat,Arial,sans-serif;color:#111;background:#e9e6de}
 .hoja{background:#fff;max-width:210mm;margin:20px auto;padding:15mm 17mm}.barra{position:sticky;top:0;background:#0b0b0b;padding:12px;text-align:center}.barra button{font:600 16px Montserrat,Arial;min-height:46px;padding:0 24px;border:0;background:#ddb973;cursor:pointer}
 header{display:flex;align-items:center;gap:12px;border-bottom:2pt solid #b98f3f;padding-bottom:10px;margin-bottom:18px}header img{width:52px;height:52px;border-radius:50%;background:#0b0b0b;print-color-adjust:exact;-webkit-print-color-adjust:exact}header strong{font-size:14pt;font-weight:600;margin-right:auto}header div{text-align:right}
@@ -56,6 +59,6 @@ h1{font-size:15pt;font-weight:600;margin-bottom:16px}h2{font-size:10.5pt;font-we
 table{width:100%;border-collapse:collapse;margin-bottom:14px}th{text-align:left;font-weight:600;border-bottom:1.2pt solid #111;padding:6px}td{border-bottom:.6pt solid #bbb;padding:7px 6px;overflow-wrap:anywhere;height:30px}.n{text-align:right;white-space:nowrap}.tot{width:55%;margin-left:auto}.tot td{height:auto;padding:4px 6px}.tot .g td{font-weight:600;font-size:12pt;border-bottom:1.2pt solid #111}tr,.firmas{break-inside:avoid}
 .legal{font-size:9.2pt}.firmas{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:26mm;text-align:center}.firmas i{display:block;border-top:.8pt solid #111;margin-bottom:6px}footer{margin-top:22px;font-size:8.5pt;color:#55524b;text-align:center}
 @media print{body{background:#fff}.barra{display:none}.hoja{margin:0;padding:0;max-width:none}}@media(max-width:600px){.hoja{padding:20px;margin:0}.dos{grid-template-columns:1fr}.firmas{gap:20px}}
-</style></head><body><div class="barra"><button onclick="print()">Imprimir o guardar en PDF</button></div><div class="hoja"><header><img src="${logo()}" alt=""><strong>${o.tipo === 'trabajo' ? 'GV Home' : 'GV Inmobiliaria'}</strong><div>N° ${numero}<br>${largo(o.created_at)}</div></header><h1>${TIT[o.tipo](o)}</h1>${DOC[o.tipo](o, c, a)}<footer>${o.tipo === 'trabajo' ? 'GV Home' : 'GV Inmobiliaria'} · ${GV_CONFIG.TELEFONO}${a.correo ? ' · ' + esc(a.correo) : ''}</footer></div></body></html>`
+</style></head><body><div class="barra"><button id="imprimir">Imprimir o guardar en PDF</button></div><div class="hoja"><header><img src="${logo()}" alt=""><strong>${o.tipo === 'trabajo' ? 'GV Home' : 'GV Inmobiliaria'}</strong><div>N° ${numero}<br>${largo(o.created_at)}</div></header><h1>${TIT[o.tipo](o)}</h1>${DOC[o.tipo](o, c, a)}<footer>${o.tipo === 'trabajo' ? 'GV Home' : 'GV Inmobiliaria'} · ${GV_CONFIG.TELEFONO}${a.correo ? ' · ' + esc(a.correo) : ''}<br>Usamos estos datos solo para gestionar este encargo, según la política de privacidad publicada en nuestro sitio web.</footer></div></body></html>`
   }
 })()
