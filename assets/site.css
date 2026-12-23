@@ -53,7 +53,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}[hidden]{display:none!
 /* Vender */
 .crece{height:150vh;position:relative}.crece>div{position:sticky;top:0;height:100svh;overflow:hidden}
 .crece .im{position:absolute;inset:0;clip-path:inset(calc((1 - var(--k,1))*16%) calc((1 - var(--k,1))*24%))}.crece .im img{transform:scale(calc(1.2 - var(--k,1)*.2))}.crece .im::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b0b0b1a 30%,#0b0b0bd9)}
-.crece .tx{position:absolute;inset:auto var(--borde) 7vh;display:flex;align-items:end;justify-content:space-between;gap:28px;flex-wrap:wrap}.crece h2{max-width:12em}
+.crece .tx{position:absolute;inset:auto var(--borde) 7vh;display:flex;align-items:end;justify-content:space-between;gap:28px;flex-wrap:wrap}.crece h2{max-width:12em}.crece .tambien{order:3;flex-basis:100%;margin:0;font-size:16px;color:#e9e5db}
 
 /* Remodelaciones */
 .servicios{position:relative;min-height:100svh;display:grid;align-content:end;overflow:hidden}

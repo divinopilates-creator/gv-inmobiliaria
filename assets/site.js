@@ -1,5 +1,5 @@
 (() => {
-  const { CAMPOS, TIPOS, OPERACIONES, ZONAS, TRABAJOS, esc, fotos, foto, precio, datos } = GV, C = GV_CONFIG
+  const { CAMPOS, TIPOS, OPERACIONES, ZONAS, ESPECIALIDAD, TRABAJOS, esc, fotos, foto, precio, datos } = GV, C = GV_CONFIG
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
   const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches
   const wa = t => `https://wa.me/${C.WHATSAPP}${t ? '?text=' + encodeURIComponent(t) : ''}`
@@ -73,27 +73,34 @@
     const inicio = !!$('.portada'), titulo = $('#propiedades h2'), limpiar = $('[data-limpiar]'), ir = $('.btn', form)
     let P = null, caida = false
     const op = (o, v) => `<option value="">${v}</option>` + Object.entries(o).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')
-    form.operacion.innerHTML = op({ venta: 'Comprar', arriendo: 'Arrendar' }, 'Todas'); form.tipo.innerHTML = op(TIPOS, 'Todas'); form.zona.innerHTML = op(ZONAS, 'Todas')
+    form.operacion.innerHTML = op({ venta: 'Comprar', arriendo: 'Arrendar' }, 'Todas'); form.tipo.innerHTML = op(TIPOS, 'Todas'); 
+    // Primero la especialidad; después, solo las comunas que hoy tienen algo publicado.
+    const zonas = (elegida = form.zona.value) => {
+      const mas = [...new Set((P || []).map(p => p.zona))].filter(z => ZONAS[z] && !ESPECIALIDAD[z]).sort((a, b) => ZONAS[a].localeCompare(ZONAS[b], 'es'))
+      if (ZONAS[elegida] && !ESPECIALIDAD[elegida] && !mas.includes(elegida)) mas.push(elegida)
+      form.zona.innerHTML = op({ ...ESPECIALIDAD, ...Object.fromEntries(mas.map(z => [z, ZONAS[z]])), otra: 'Otra comuna' }, 'Todas'); form.zona.value = elegida
+    }
     if (form.dormitorios) form.dormitorios.innerHTML = op({ 1: '1 o más', 2: '2 o más', 3: '3 o más', 4: '4 o más', 5: '5 o más' }, 'Todos')
     const campos = ['operacion', 'tipo', 'zona', 'dormitorios'].filter(k => form[k]), q = new URLSearchParams(location.search)
+    zonas(ZONAS[q.get('zona')] || q.get('zona') === 'otra' ? q.get('zona') : '')
     campos.forEach(k => { const v = q.get(k); if (v && [...form[k].options].some(o => o.value === v)) form[k].value = v })
     const ver = () => {
       const v = Object.fromEntries(campos.map(k => [k, form[k].value])), hay = campos.some(k => v[k])
       const u = new URLSearchParams(Object.entries(v).filter(e => e[1])).toString(); history.replaceState(null, '', location.pathname + (u ? '?' + u : '') + location.hash)
       limpiar.hidden = !hay
-      const pido = `${(TIPOS[v.tipo] || 'Propiedad').toLowerCase()}${v.operacion ? ' en ' + v.operacion : ''}${v.zona ? ' en ' + ZONAS[v.zona] : ''}${v.dormitorios ? `, ${v.dormitorios} o más dormitorios` : ''}`
+      const pido = `${(TIPOS[v.tipo] || 'Propiedad').toLowerCase()}${v.operacion ? ' en ' + v.operacion : ''}${ZONAS[v.zona] ? ' en ' + ZONAS[v.zona] : ''}${v.dormitorios ? `, ${v.dormitorios} o más dormitorios` : ''}${v.zona === 'otra' ? ', en la comuna de ' : ''}`
       if (caida) { titulo.textContent = 'Cuéntanos qué buscas'; ir.textContent = 'Que me contacten'; return pintar(mos, vacio('No pudimos cargar las propiedades en este momento. Déjanos tu teléfono y te enviamos las opciones.', hay ? `Busco ${pido}` : 'Busco ', 'Quiero que me contacten')) }
       if (!P) return
-      const r = P.filter(p => (!v.operacion || p.operacion === v.operacion) && (!v.tipo || p.tipo === v.tipo) && (!v.zona || p.zona === v.zona) && (!v.dormitorios || p.dormitorios >= +v.dormitorios))
+      const r = P.filter(p => (!v.operacion || p.operacion === v.operacion) && (!v.tipo || p.tipo === v.tipo) && (!v.zona || (v.zona === 'otra' ? !ESPECIALIDAD[p.zona] : p.zona === v.zona)) && (!v.dormitorios || p.dormitorios >= +v.dormitorios))
       const des = P.filter(p => p.destacada), l = hay || !inicio ? r : (des.length ? des : P).slice(0, 5), n = r.length
       ir.textContent = n ? `Ver ${n} ${n > 1 ? 'propiedades' : 'propiedad'}` : 'Búsquenla por mí'
       titulo.textContent = hay ? (n ? (n > 1 ? `${n} para ti` : 'Una para ti') : 'La buscamos por ti') : inicio ? 'Destacadas' : 'Todas las propiedades'
-      l.length ? pintar(mos, ...lista(l)) : pintar(mos, vacio(hay ? 'Hoy no la tenemos publicada. Te avisamos apenas entre una así.' : 'Pronto publicaremos nuevas propiedades. Te avisamos apenas entren.', `Avísenme cuando tengan: ${pido}`))
+      l.length ? pintar(mos, ...lista(l)) : pintar(mos, vacio(v.zona === 'otra' ? 'Dinos en qué comuna y la buscamos. Trabajamos en la Región Metropolitana, Coquimbo, Valparaíso y O’Higgins.' : hay ? 'Hoy no la tenemos publicada. Te avisamos apenas entre una así.' : 'Pronto publicaremos nuevas propiedades. Te avisamos apenas entren.', `Avísenme cuando tengan: ${pido}`))
     }
     form.onchange = ver
     form.onsubmit = e => { e.preventDefault(); const v = $('.vacio a', mos); if (v) { preparar(v); $('#contacto').scrollIntoView() } else $('#propiedades').scrollIntoView() }
     limpiar.onclick = () => { campos.forEach(k => form[k].value = ''); ver() }
-    leer(`propiedades?activa=eq.true&select=${CAMPOS}&order=destacada.desc.nullslast,created_at.desc`).then(r => { P = r; ver(); if (inicio) portada(P.filter(p => p.destacada && fotos(p).length).slice(0, 4)) }).catch(() => { caida = true; ver() })
+    leer(`propiedades?activa=eq.true&select=${CAMPOS}&order=destacada.desc.nullslast,created_at.desc`).then(r => { P = r; zonas(); ver(); if (inicio) portada(P.filter(p => p.destacada && fotos(p).length).slice(0, 4)) }).catch(() => { caida = true; ver() })
   }
 
   // ── Portada: las destacadas; si aún no hay, las fotos del sitio ──
